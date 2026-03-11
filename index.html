@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<title>Ciocniri elastice / Elastic Collisions</title>
+
+<style>
+body{
+font-family:Arial;
+background:#f0f4f8;
+display:flex;
+justify-content:center;
+padding:20px;
+gap:30px;
+}
+
+.container{
+display:flex;
+flex-direction:column;
+align-items:center;
+}
+
+h1{margin-bottom:5px;}
+
+p{
+font-size:14px;
+color:#555;
+text-align:center;
+margin-top:0;
+}
+
+canvas{
+background:white;
+border-radius:10px;
+box-shadow:0 4px 10px rgba(0,0,0,0.2);
+}
+
+.controls{
+width:330px;
+background:white;
+border-radius:10px;
+padding:20px;
+box-shadow:0 4px 10px rgba(0,0,0,0.1);
+}
+
+label{
+display:block;
+margin-top:10px;
+font-size:14px;
+}
+
+input{width:100%;}
+
+button{
+margin-top:10px;
+width:100%;
+padding:9px;
+border:none;
+border-radius:6px;
+background:#007bff;
+color:white;
+cursor:pointer;
+}
+
+button:hover{background:#0056b3;}
+
+.stats{
+margin-top:10px;
+font-size:13px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>Ciocniri elastice / Elastic Collisions</h1>
+<p>Particulele se ciocnesc conservând energia și impulsul / Particles collide conserving energy and momentum</p>
+<canvas id="canvas" width="500" height="500"></canvas>
+</div>
+
+<div class="controls">
+
+<h3>Parametri</h3>
+
+<label>Număr particule
+<input id="count" type="number" value="25" min="2" max="100">
+</label>
+
+<label>Temperatură (viteza inițială)
+<input id="temp" type="range" min="0.5" max="6" step="0.5" value="2">
+</label>
+
+<label>
+<input type="checkbox" id="vectors" checked>
+Afișează vectori viteză
+</label>
+
+<button onclick="togglePause()">Pause / Play</button>
+<button onclick="reset()">Reset</button>
+
+<div class="stats">
+Energia totală: <span id="energy">0</span><br>
+Impuls total: <span id="momentum">0</span>
+</div>
+
+</div>
+
+<script>
+
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+
+let particles=[];
+let running=true;
+let temperature=2;
+
+const R=8;
+
+function createSystem(n){
+
+particles=[];
+
+for(let i=0;i<n;i++){
+
+let mass=1+Math.random()*3;
+
+particles.push({
+
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+
+vx:(Math.random()*2-1)*temperature,
+vy:(Math.random()*2-1)*temperature,
+
+mass:mass,
+radius:R+mass
+
+});
+
+}
+
+}
+
+function collide(p1,p2){
+
+let dx=p2.x-p1.x;
+let dy=p2.y-p1.y;
+
+let dist=Math.sqrt(dx*dx+dy*dy);
+
+let minDist=p1.radius+p2.radius;
+
+if(dist<minDist){
+
+let nx=dx/dist;
+let ny=dy/dist;
+
+let dvx=p1.vx-p2.vx;
+let dvy=p1.vy-p2.vy;
+
+let rel=dvx*nx+dvy*ny;
+
+if(rel>0) return;
+
+let imp=(2*rel)/(p1.mass+p2.mass);
+
+p1.vx-=imp*p2.mass*nx;
+p1.vy-=imp*p2.mass*ny;
+
+p2.vx+=imp*p1.mass*nx;
+p2.vy+=imp*p1.mass*ny;
+
+}
+
+}
+
+function draw(){
+
+if(!running) return;
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+let energy=0;
+let px=0;
+let py=0;
+
+for(let p of particles){
+
+p.x+=p.vx;
+p.y+=p.vy;
+
+if(p.x<p.radius||p.x>canvas.width-p.radius) p.vx*=-1;
+if(p.y<p.radius||p.y>canvas.height-p.radius) p.vy*=-1;
+
+energy+=0.5*p.mass*(p.vx*p.vx+p.vy*p.vy);
+
+px+=p.mass*p.vx;
+py+=p.mass*p.vy;
+
+}
+
+for(let i=0;i<particles.length;i++){
+for(let j=i+1;j<particles.length;j++){
+collide(particles[i],particles[j]);
+}
+}
+
+for(let p of particles){
+
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);
+ctx.fillStyle="blue";
+ctx.fill();
+
+if(document.getElementById("vectors").checked){
+
+ctx.beginPath();
+ctx.moveTo(p.x,p.y);
+ctx.lineTo(p.x+p.vx*10,p.y+p.vy*10);
+ctx.strokeStyle="red";
+ctx.stroke();
+
+}
+
+}
+
+document.getElementById("energy").textContent=energy.toFixed(2);
+
+let momentum=Math.sqrt(px*px+py*py);
+document.getElementById("momentum").textContent=momentum.toFixed(2);
+
+}
+
+function togglePause(){
+
+running=!running;
+
+}
+
+function start(){
+
+setInterval(draw,20);
+
+}
+
+function reset(){
+
+temperature=parseFloat(document.getElementById("temp").value);
+
+let n=parseInt(document.getElementById("count").value);
+
+createSystem(n);
+
+running=true;
+
+}
+
+reset();
+start();
+
+</script>
+
+</body>
+</html>
